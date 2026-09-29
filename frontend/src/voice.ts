@@ -101,10 +101,19 @@ export function useVoiceRecorder(onTranscript: (text: string) => void) {
     try {
       setTranscribing(true);
       const form = new FormData();
-      // Use RN-style file part — works with FastAPI multipart
       const filename = `voice-${Date.now()}.m4a`;
-      // @ts-ignore RN FormData accepts { uri, name, type }
-      form.append("audio", { uri, name: filename, type: "audio/m4a" });
+      const isWeb = typeof window !== "undefined" && typeof window.document !== "undefined";
+      if (isWeb) {
+        const blob = await (await fetch(uri)).blob();
+        const file =
+          typeof File !== "undefined"
+            ? new File([blob], filename, { type: blob.type || "audio/m4a" })
+            : blob;
+        form.append("audio", file as any, filename);
+      } else {
+        // @ts-ignore RN FormData accepts { uri, name, type }
+        form.append("audio", { uri, name: filename, type: "audio/m4a" });
+      }
       const res = await fetch(`${API_BASE}/stt`, {
         method: "POST",
         body: form as any,

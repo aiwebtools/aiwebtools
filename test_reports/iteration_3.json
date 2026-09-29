@@ -1,0 +1,24 @@
+{
+  "summary": "Iteration 3 retest of Copy Instructions button on the bot detail page (web preview, 390x844). VERIFIED FIXED. Loaded /bot/d39ae3e4-964a-4d9a-b8dd-0bffb43617fc, scrolled copy-instructions-btn into view, tapped it: label flipped from 'COPY' to 'COPIED' within 150ms, icon switched from 'copy' to 'check' (green success color), and it reverted to 'COPY' with the copy icon after ~1.6s. Clipboard payload verified via navigator.clipboard.readText() and matches bot.instructions ('Mind Exploration GPT, modeled as the AI Watts Mental Maze Navigator, engages users...'). No console errors, no page errors, no red screen. The fix (setCopied(true) called synchronously before the awaited clipboard call, plus navigator.clipboard/document.execCommand web fallback) works as intended.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "BotDetailScreen", "issues": ["The absolute-positioned bottomBar (START_CHAT CTA) overlaps the copy-instructions-btn when the OPERATIONAL_INSTRUCTIONS card is at the bottom of the ScrollView. Not a blocker (ScrollView content has paddingBottom:160) but during automated tests the copy button initially sits at y=765 in a 844-tall viewport and can be visually obscured until the user scrolls slightly. Consider increasing paddingBottom or ensuring the copy button is above the CTA safe area."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "copyInstructions in /app/frontend/app/bot/[id].tsx correctly triggers optimistic UI update before the async clipboard call and has a proper web fallback (navigator.clipboard.writeText -> document.execCommand('copy'))."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (not retested)", "frontend": "100%"},
+  "seed_data_creation": "None - reused seeded bot d39ae3e4-964a-4d9a-b8dd-0bffb43617fc (AI Watts Mental Maze Navigator).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Copy Instructions bug is CLOSED. Verified on web preview at 390x844. If future regressions are suspected, note that the copy button can be occluded by the absolute bottomBar when the OPERATIONAL_INSTRUCTIONS card renders near the viewport bottom; use page.evaluate scrollIntoView({block:'center'}) on [data-testid=copy-instructions-btn] before clicking. Grant clipboard-read/write permissions to verify clipboard content via navigator.clipboard.readText().",
+  "rca_of_issue": "Original bug: setCopied(true) sat behind an awaited Clipboard.setStringAsync whose rejection was swallowed by an empty try/catch, so on web preview (where expo-clipboard's underlying navigator.clipboard.writeText can reject in the iframe) the state update never fired and the label stayed 'COPY'. Fix in /app/frontend/app/bot/[id].tsx sets setCopied(true) synchronously first, schedules revert with setTimeout(1600), then attempts Clipboard.setStringAsync inside try/catch with a web fallback (navigator.clipboard.writeText -> document.execCommand('copy')). This decouples the UI feedback from the clipboard API result and works reliably on web preview. Retest confirms COPY -> COPIED (icon 'check', color success) within 150ms and revert to COPY within ~1600ms; clipboard content matches bot.instructions."
+}

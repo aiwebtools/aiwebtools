@@ -94,14 +94,33 @@ export const api = {
     };
   },
   uploadExtract: async (uri: string, name: string, mime: string) => {
+    // On web, RN's { uri, name, type } shape fails — need a real Blob/File.
+    // On native, sending a Blob fails — need the RN shape.
     const form = new FormData();
-    // @ts-ignore RN
-    form.append("file", { uri, name, type: mime });
+    const isWeb = typeof window !== "undefined" && typeof window.document !== "undefined";
+    if (isWeb) {
+      const blob = await (await fetch(uri)).blob();
+      const file =
+        typeof File !== "undefined"
+          ? new File([blob], name, { type: mime || blob.type || "application/octet-stream" })
+          : blob;
+      form.append("file", file as any, name);
+    } else {
+      // @ts-ignore RN FormData accepts { uri, name, type }
+      form.append("file", { uri, name, type: mime || "application/octet-stream" });
+    }
     const r = await fetch(`${API_BASE}/uploads/extract`, {
       method: "POST",
       body: form as any,
     });
-    if (!r.ok) throw new Error(`Upload failed: ${r.status}`);
+    if (!r.ok) {
+      let msg = `Upload failed: ${r.status}`;
+      try {
+        const j = await r.json();
+        if (j?.detail) msg = String(j.detail);
+      } catch {}
+      throw new Error(msg);
+    }
     return (await r.json()) as
       | { kind: "image"; filename: string; mime_type: string; data_uri: string }
       | { kind: "text"; filename: string; chars: number; text: string };

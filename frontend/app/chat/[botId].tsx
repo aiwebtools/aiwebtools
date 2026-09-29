@@ -32,6 +32,7 @@ import {
 } from "@/src/api";
 import { cleanBotText } from "@/src/format";
 import { speak, stopSpeaking, useVoiceRecorder, openAiWebTools } from "@/src/voice";
+import { themeForCategory } from "@/src/categoryTheme";
 import { colors, fontFamily, spacing } from "@/src/theme";
 
 function mid() {
@@ -41,9 +42,10 @@ function mid() {
 export default function ChatScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { botId, sessionId: incomingSessionId } = useLocalSearchParams<{
+  const { botId, sessionId: incomingSessionId, initial } = useLocalSearchParams<{
     botId: string;
     sessionId?: string;
+    initial?: string;
   }>();
 
   const botQ = useQuery({
@@ -298,20 +300,28 @@ export default function ChatScreen() {
   );
 
   const bot = botQ.data;
+  const catTheme = bot ? themeForCategory(bot.category_name) : { accent: colors.brandPrimary, label: "MATRIX" };
+
+  // Prefill starter prompt from bot detail
+  useEffect(() => {
+    if (initial && bot && !incomingSessionId) {
+      setInput(String(initial));
+    }
+  }, [initial, bot, incomingSessionId]);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]} testID="chat-screen">
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { borderColor: catTheme.accent }]}>
         <Pressable testID="back-btn" onPress={() => router.back()} hitSlop={12}>
-          <Feather name="chevron-left" size={22} color={colors.brandPrimary} />
+          <Feather name="chevron-left" size={22} color={catTheme.accent} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
+          <Text style={[styles.headerTitle, { color: catTheme.accent }]} numberOfLines={1}>
             {bot?.name ?? "…"}
           </Text>
           <Text style={styles.headerCat} numberOfLines={1}>
-            {bot?.category_name ?? ""}
+            {bot?.category_name ?? ""} · ◈ {catTheme.label}
           </Text>
         </View>
         <Pressable

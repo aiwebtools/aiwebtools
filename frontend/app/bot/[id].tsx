@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -6,13 +6,18 @@ import {
   Pressable,
   StyleSheet,
   ActivityIndicator,
+  ToastAndroid,
+  Platform,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
+import * as Clipboard from "expo-clipboard";
 import Feather from "@react-native-vector-icons/feather";
 
 import { api } from "@/src/api";
+import { openAiWebTools } from "@/src/voice";
+import { themeForCategory, starterPrompts } from "@/src/categoryTheme";
 import { colors, fontFamily, spacing } from "@/src/theme";
 
 export default function BotDetailScreen() {
@@ -20,8 +25,52 @@ export default function BotDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: ["bot", id], queryFn: () => api.bot(id!), enabled: !!id });
+  const [copied, setCopied] = useState(false);
 
   const bot = q.data;
+  const theme = bot ? themeForCategory(bot.category_name) : { accent: colors.brandPrimary, label: "MATRIX" };
+  const starters = bot ? starterPrompts(bot.name, bot.category_name, !!bot.is_image_bot) : [];
+
+  const copyInstructions = async () => {
+    if (!bot) return;
+    // Flip state first so users see feedback even if the clipboard API rejects.
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+    const text = bot.instructions || "";
+    try {
+      await Clipboard.setStringAsync(text);
+    } catch {
+      // Web fallback for browsers/preview where expo-clipboard may throw
+      try {
+        if (typeof navigator !== "undefined" && (navigator as any).clipboard?.writeText) {
+          await (navigator as any).clipboard.writeText(text);
+        } else if (typeof document !== "undefined") {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+          } finally {
+            document.body.removeChild(ta);
+          }
+        }
+      } catch {}
+    }
+    if (Platform.OS === "android") {
+      ToastAndroid.show("Instructions copied", ToastAndroid.SHORT);
+    }
+  };
+
+  const startWithPrompt = (prompt: string) => {
+    if (!bot) return;
+    router.push({
+      pathname: "/chat/[botId]",
+      params: { botId: bot.id, initial: prompt },
+    });
+  };
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]} testID="bot-detail-screen">
@@ -35,7 +84,11 @@ export default function BotDetailScreen() {
           <Feather name="chevron-left" size={22} color={colors.brandPrimary} />
           <Text style={styles.backText}>BACK</Text>
         </Pressable>
-        <Text style={styles.topTag}>&gt; BOT_PROFILE</Text>
+        <View style={[styles.themePill, { borderColor: theme.accent }]}>
+          <Text style={[styles.themePillText, { color: theme.accent }]}>
+            ◈ {theme.label}
+          </Text>
+        </View>
       </View>
 
       {q.isLoading || !bot ? (
@@ -45,17 +98,19 @@ export default function BotDetailScreen() {
           <ScrollView
             contentContainerStyle={{
               paddingHorizontal: spacing.lg,
-              paddingBottom: 140,
+              paddingBottom: 160,
             }}
           >
             <View style={styles.avatarWrap}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
+              <View style={[styles.avatar, { borderColor: theme.accent }]}>
+                <Text style={[styles.avatarText, { color: theme.accent }]}>
                   {bot.name.slice(0, 2).toUpperCase()}
                 </Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.category}>{bot.category_name}</Text>
+                <Text style={[styles.category, { color: theme.accent }]}>
+                  {bot.category_name}
+                </Text>
                 <Text style={styles.name}>{bot.name}</Text>
                 {bot.is_image_bot && (
                   <Text style={styles.badge}>◈ IMAGE_GENERATION_BOT</Text>
@@ -63,19 +118,72 @@ export default function BotDetailScreen() {
               </View>
             </View>
 
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>PROFILE</Text>
+            <View style={[styles.card, { borderColor: theme.accent }]}>
+              <Text style={[styles.cardTitle, { color: theme.accent }]}>PROFILE</Text>
               <Text style={styles.cardBody}>{bot.description}</Text>
             </View>
 
+            {/* Prompt starters */}
+            <Text style={styles.starterHeader}>
+              &gt; PROMPT_STARTERS · TAP TO START A CHAT
+            </Text>
+            {starters.map((p, i) => (
+              <Pressable
+                key={i}
+                testID={`starter-${i}`}
+                onPress={() => startWithPrompt(p)}
+                style={[styles.starter, { borderColor: theme.accent }]}
+              >
+                <Text style={[styles.starterNum, { color: theme.accent }]}>
+                  {String(i + 1).padStart(2, "0")}
+                </Text>
+                <Text style={styles.starterText}>{p}</Text>
+                <Feather name="corner-up-right" size={14} color={theme.accent} />
+              </Pressable>
+            ))}
+
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>
-                OPERATIONAL_INSTRUCTIONS (VERBATIM · {bot.instructions.length}_CHARS)
-              </Text>
+              <View style={styles.instrHeader}>
+                <Text style={styles.cardTitle}>
+                  OPERATIONAL_INSTRUCTIONS (VERBATIM · {bot.instructions.length}_CHARS)
+                </Text>
+                <Pressable
+                  testID="copy-instructions-btn"
+                  onPress={copyInstructions}
+                  style={styles.copyBtn}
+                  hitSlop={8}
+                >
+                  <Feather
+                    name={copied ? "check" : "copy"}
+                    size={12}
+                    color={copied ? colors.success : colors.brandPrimary}
+                  />
+                  <Text
+                    style={[
+                      styles.copyText,
+                      copied && { color: colors.success },
+                    ]}
+                  >
+                    {copied ? "COPIED" : "COPY"}
+                  </Text>
+                </Pressable>
+              </View>
               <Text style={styles.instructions} selectable>
                 {bot.instructions}
               </Text>
             </View>
+
+            <Pressable
+              testID="aiwt-link-detail"
+              onPress={() => openAiWebTools()}
+              style={styles.aiwtBanner}
+            >
+              <Feather name="external-link" size={14} color={colors.brandSecondary} />
+              <Text style={styles.aiwtText}>
+                FIND MORE AI TOOLS — VIEW AIWEBTOOLS DIRECTORY
+              </Text>
+              <Feather name="chevron-right" size={14} color={colors.brandSecondary} />
+            </Pressable>
 
             <Text style={styles.hint}>
               &gt; This bot follows every word of its operational instructions during chat — verbatim, unaltered.
@@ -85,12 +193,9 @@ export default function BotDetailScreen() {
           <View style={[styles.bottomBar, { paddingBottom: insets.bottom + spacing.md }]}>
             <Pressable
               testID="start-chat-btn"
-              style={styles.cta}
+              style={[styles.cta, { backgroundColor: theme.accent, borderColor: theme.accent }]}
               onPress={() =>
-                router.push({
-                  pathname: "/chat/[botId]",
-                  params: { botId: bot.id },
-                })
+                router.push({ pathname: "/chat/[botId]", params: { botId: bot.id } })
               }
             >
               <Feather name="terminal" size={16} color={colors.onBrandSecondary} />
@@ -121,10 +226,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     letterSpacing: 1,
   },
-  topTag: {
-    color: colors.brandSecondary,
+  themePill: {
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  themePillText: {
     fontFamily: fontFamily.mono,
-    fontSize: 11,
+    fontSize: 10,
     letterSpacing: 1,
   },
   avatarWrap: {
@@ -136,18 +245,15 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderWidth: 1,
-    borderColor: colors.brandPrimary,
     backgroundColor: colors.surfaceSecondary,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: {
-    color: colors.brandPrimary,
     fontFamily: fontFamily.mono,
     fontSize: 22,
   },
   category: {
-    color: colors.brandSecondary,
     fontFamily: fontFamily.mono,
     fontSize: 10,
     letterSpacing: 2,
@@ -184,13 +290,82 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
     fontFamily: fontFamily.mono,
     fontSize: 12,
+    lineHeight: 18,
+  },
+  starterHeader: {
+    color: colors.brandPrimary,
+    fontFamily: fontFamily.mono,
+    fontSize: 11,
+    letterSpacing: 1,
+    marginTop: spacing.xl,
+    marginBottom: spacing.sm,
+  },
+  starter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    borderWidth: 1,
+    padding: spacing.md,
+    backgroundColor: colors.surfaceSecondary,
+    marginBottom: spacing.sm,
+  },
+  starterNum: {
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    letterSpacing: 1,
+  },
+  starterText: {
+    flex: 1,
+    color: colors.onSurface,
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
     lineHeight: 17,
+  },
+  instrHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: spacing.sm,
+    gap: spacing.sm,
+  },
+  copyBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderWidth: 1,
+    borderColor: colors.brandPrimary,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: colors.surface,
+  },
+  copyText: {
+    color: colors.brandPrimary,
+    fontFamily: fontFamily.mono,
+    fontSize: 10,
+    letterSpacing: 1,
   },
   instructions: {
     color: colors.onSurfaceSecondary,
     fontFamily: fontFamily.mono,
     fontSize: 11,
-    lineHeight: 15,
+    lineHeight: 16,
+  },
+  aiwtBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.brandSecondary,
+    backgroundColor: colors.surfaceSecondary,
+  },
+  aiwtText: {
+    flex: 1,
+    color: colors.brandSecondary,
+    fontFamily: fontFamily.mono,
+    fontSize: 11,
+    letterSpacing: 1,
   },
   hint: {
     color: colors.muted,
@@ -210,8 +385,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   cta: {
-    backgroundColor: colors.brandSecondary,
-    borderColor: colors.brandSecondary,
     borderWidth: 1,
     paddingVertical: 14,
     flexDirection: "row",

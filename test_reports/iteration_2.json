@@ -1,0 +1,42 @@
+{
+  "summary": "Iteration 2 covers the web-compat file-upload fix plus 3 new features (Copy Instructions, prompt starters, themed chat header). Backend: 20/20 pytest passing including new /api/uploads/extract suite (txt, md, unknown-ext utf-8 fallback, empty->400, png->image). Frontend on web preview (390x844): file upload via paperclip works end-to-end (preview shows filename + '71_CHARS_READY', no UPLOAD_ERROR); prompt starters render on bot detail and prefill chat input when tapped; themed header confirmed - Health bot header title color rgb(57,255,20)=#39FF14 with '◈ HEAL' pill, Finance bot rgb(255,176,0)=#FFB000 with '◈ $$$' pill (distinct accents). ONE bug: Copy Instructions button label does NOT change to 'COPIED' on web preview - it stays 'COPY' even after granting clipboard-read/write permissions.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "BotDetailScreen copy button",
+        "issue": "Tapping 'copy-instructions-btn' does NOT flip the label to 'COPIED'. On web preview, expo-clipboard's Clipboard.setStringAsync appears to reject (or hang) and the try/catch in bot/[id].tsx (lines 34-44) swallows the error, so setCopied(true) never fires and neither the icon nor the label change. Reference: /app/frontend/app/bot/[id].tsx:34-44. Also affects icon (stays 'copy' instead of 'check').",
+        "testID": "copy-instructions-btn",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_aiwt_backend.py",
+    "/app/backend/tests/test_uploads.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Fix Copy Instructions button on web: call setCopied(true) BEFORE await Clipboard.setStringAsync, or add a web fallback using navigator.clipboard.writeText / document.execCommand('copy'). Currently the swallowed exception path leaves UI silent. File: /app/frontend/app/bot/[id].tsx (copyInstructions). Verify on web preview that label flips to 'COPIED' for ~1.6s and icon switches to 'check'."
+  ],
+  "critical_code_review_comments": [
+    "bot/[id].tsx copyInstructions: try/catch swallows all errors and blocks state update on failure; reorder setCopied and/or provide web fallback.",
+    "api.ts uploadExtract: web branch uses File constructor if defined, else falls back to raw Blob; append with filename works but relying on window.document to detect web is fine. Fix looks correct - upload verified working."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_aiwt_backend.py (relaxed categories>=42 assertion)",
+    "/app/backend/tests/test_uploads.py (new pytest suite for /api/uploads/extract)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "83%"},
+  "seed_data_creation": "None - used existing seeded bots (health category bot d39ae3e4..., finance category bot 2519affc...). Test upload files were transient in /tmp.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend fully green. Only pending frontend fix is copy-instructions-btn label not flipping to COPIED on web preview. After the fix, re-run: goto /bot/<id>, tap copy-instructions-btn, assert inner_text contains 'COPIED' within ~500ms, then reverts within ~2s. Use bot ids Health=d39ae3e4-964a-4d9a-b8dd-0bffb43617fc, Finance=2519affc-ab2d-496a-a420-73a197c2f4d3. Grant clipboard-read/write permissions via context.grant_permissions to be safe.",
+  "rca_of_issue": "Copy button: In /app/frontend/app/bot/[id].tsx the copyInstructions handler awaits Clipboard.setStringAsync BEFORE calling setCopied(true), and wraps everything in try/catch {} that discards the error. On the Expo web preview, expo-clipboard's underlying navigator.clipboard.writeText can reject (permission or focus issue in the iframe/preview) — when it rejects, setCopied never runs, so the icon and label never change even though the click handler is being invoked (verified: TouchableOpacity tapped, no visual change, no console error surfaced). Mitigation: call setCopied(true) first, then run the clipboard write; add web fallback with navigator.clipboard?.writeText and document.execCommand('copy') on failure."
+}

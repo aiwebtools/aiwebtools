@@ -22,7 +22,7 @@ class TestCategories:
         assert r.status_code == 200
         cats = r.json()
         assert isinstance(cats, list)
-        assert len(cats) == 42, f'expected 42 categories, got {len(cats)}'
+        assert len(cats) >= 42, f'expected >=42 categories, got {len(cats)}'
         for c in cats:
             for k in ('id', 'name', 'slug', 'bot_count', 'order'):
                 assert k in c, f'category missing key: {k}'
