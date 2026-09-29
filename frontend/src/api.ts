@@ -42,6 +42,30 @@ export type ChatSession = {
   updated_at: number;
 };
 
+export type RoomBot = {
+  id: string;
+  name: string;
+  category_name: string;
+};
+
+export type RoomMessage = {
+  id: string;
+  role: "user" | "assistant";
+  bot_id?: string; // present on assistant messages, absent on user messages
+  bot_name?: string;
+  content: string;
+  ts: number;
+};
+
+export type Room = {
+  id: string;
+  name: string;
+  bots: RoomBot[];
+  model: string;
+  messages: RoomMessage[];
+  updated_at: number;
+};
+
 export const MODELS: { key: string; label: string; short: string }[] = [
   { key: "gpt-5.4", label: "OpenAI GPT-5.4", short: "GPT" },
   { key: "claude-sonnet-5", label: "Claude Sonnet 5", short: "CLAUDE" },
@@ -228,6 +252,37 @@ export async function deleteSession(id: string) {
 
 export async function clearAllSessions() {
   await AsyncStorage.removeItem(SESSIONS_KEY);
+}
+
+// --------------- Room storage ---------------
+const ROOMS_KEY = "aiwt.rooms.v1";
+
+export async function loadRooms(): Promise<Room[]> {
+  try {
+    const raw = await AsyncStorage.getItem(ROOMS_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw) as Room[];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveRoom(r: Room) {
+  const all = await loadRooms();
+  const idx = all.findIndex((x) => x.id === r.id);
+  if (idx >= 0) all[idx] = r;
+  else all.unshift(r);
+  all.sort((a, b) => b.updated_at - a.updated_at);
+  await AsyncStorage.setItem(ROOMS_KEY, JSON.stringify(all.slice(0, 50)));
+}
+
+export async function deleteRoom(id: string) {
+  const all = (await loadRooms()).filter((x) => x.id !== id);
+  await AsyncStorage.setItem(ROOMS_KEY, JSON.stringify(all));
+}
+
+export function newRoomId() {
+  return `room-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
 export function newSessionId() {

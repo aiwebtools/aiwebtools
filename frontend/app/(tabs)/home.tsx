@@ -89,6 +89,22 @@ export default function HomeScreen() {
           <Feather name="chevron-right" size={14} color={colors.brandSecondary} />
         </Pressable>
 
+        {/* Multi-Bot Room CTA */}
+        <Pressable
+          testID="room-cta"
+          onPress={() => router.push("/room/new")}
+          style={styles.roomCta}
+        >
+          <Feather name="users" size={16} color={colors.brandPrimary} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.roomCtaTitle}>MULTI_BOT_ROOM</Text>
+            <Text style={styles.roomCtaSub}>
+              &gt; Ask 2-3 bots the same question — get parallel expert-panel answers
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={14} color={colors.brandPrimary} />
+        </Pressable>
+
         {/* Featured */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
@@ -352,5 +368,29 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.mono,
     fontSize: 10,
     marginTop: 2,
+  },
+  roomCta: {
+    marginTop: spacing.md,
+    marginHorizontal: spacing.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.brandPrimary,
+    backgroundColor: colors.surfaceSecondary,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  roomCtaTitle: {
+    color: colors.brandPrimary,
+    fontFamily: fontFamily.mono,
+    fontSize: 11,
+    letterSpacing: 2,
+  },
+  roomCtaSub: {
+    color: colors.onSurfaceSecondary,
+    fontFamily: fontFamily.mono,
+    fontSize: 10,
+    marginTop: 2,
+    lineHeight: 14,
   },
 });

@@ -33,6 +33,7 @@ import {
 import { cleanBotText } from "@/src/format";
 import { speak, stopSpeaking, useVoiceRecorder, openAiWebTools } from "@/src/voice";
 import { themeForCategory } from "@/src/categoryTheme";
+import { downloadTranscript } from "@/src/download";
 import { colors, fontFamily, spacing } from "@/src/theme";
 
 function mid() {
@@ -324,6 +325,32 @@ export default function ChatScreen() {
             {bot?.category_name ?? ""} · ◈ {catTheme.label}
           </Text>
         </View>
+        <Pressable
+          testID="download-btn"
+          onPress={async () => {
+            if (!bot) return;
+            await downloadTranscript(
+              {
+                title: bot.name,
+                subtitle: bot.category_name,
+                model,
+                extraLines: [`SESSION_ID = ${sessionId}`, `VOICE = ${voice}`],
+              },
+              messages.map((m) => ({
+                id: m.id,
+                role: m.role,
+                content: m.content,
+                images: m.images,
+                bot_name: m.role === "assistant" ? bot.name : undefined,
+                ts: m.ts,
+              })),
+            );
+          }}
+          hitSlop={10}
+          style={styles.muteBtn}
+        >
+          <Feather name="download" size={16} color={colors.brandPrimary} />
+        </Pressable>
         <Pressable
           testID="mute-btn"
           onPress={() => {

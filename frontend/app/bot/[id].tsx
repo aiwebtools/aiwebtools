@@ -18,6 +18,7 @@ import Feather from "@react-native-vector-icons/feather";
 import { api } from "@/src/api";
 import { openAiWebTools } from "@/src/voice";
 import { themeForCategory, starterPrompts } from "@/src/categoryTheme";
+import { shareBotCard } from "@/src/download";
 import { colors, fontFamily, spacing } from "@/src/theme";
 
 export default function BotDetailScreen() {
@@ -89,6 +90,14 @@ export default function BotDetailScreen() {
             ◈ {theme.label}
           </Text>
         </View>
+        <Pressable
+          testID="share-bot-btn"
+          onPress={() => bot && shareBotCard(bot)}
+          hitSlop={8}
+          style={styles.shareBtn}
+        >
+          <Feather name="share-2" size={14} color={colors.brandPrimary} />
+        </Pressable>
       </View>
 
       {q.isLoading || !bot ? (
@@ -235,6 +244,13 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.mono,
     fontSize: 10,
     letterSpacing: 1,
+  },
+  shareBtn: {
+    borderWidth: 1,
+    borderColor: colors.brandPrimary,
+    padding: 6,
+    backgroundColor: colors.surfaceSecondary,
+    marginLeft: 8,
   },
   avatarWrap: {
     flexDirection: "row",
