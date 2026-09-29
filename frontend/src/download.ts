@@ -2,6 +2,7 @@
 // Cross-platform: on web, downloads via anchor; on native, writes to cache and shares.
 import { Platform, Share } from "react-native";
 import * as Sharing from "expo-sharing";
+import * as Print from "expo-print";
 import { File, Paths } from "expo-file-system";
 
 type Msg = {
@@ -167,11 +168,49 @@ function sanitize(name: string): string {
 export async function downloadTranscript(
   meta: Meta,
   messages: Msg[],
+  format: "html" | "pdf" = "html",
 ): Promise<{ ok: boolean; error?: string }> {
   if (!messages.length) return { ok: false, error: "No messages to download" };
 
   const html = buildTranscriptHtml(meta, messages);
-  const filename = `aiwt-${sanitize(meta.title)}-${Date.now()}.html`;
+  const filename = `aiwt-${sanitize(meta.title)}-${Date.now()}.${format}`;
+
+  if (format === "pdf") {
+    if (Platform.OS === "web") {
+      // Open printable window; user hits browser's Save as PDF.
+      try {
+        const win = window.open("", "_blank");
+        if (!win) return { ok: false, error: "Popup blocked — allow popups to save as PDF" };
+        win.document.write(html);
+        win.document.close();
+        setTimeout(() => {
+          try {
+            win.focus();
+            win.print();
+          } catch {}
+        }, 400);
+        return { ok: true };
+      } catch (e: any) {
+        return { ok: false, error: String(e?.message || e) };
+      }
+    }
+    try {
+      const result = await Print.printToFileAsync({ html, base64: false });
+      const available = await Sharing.isAvailableAsync();
+      if (available) {
+        await Sharing.shareAsync(result.uri, {
+          mimeType: "application/pdf",
+          dialogTitle: "Save or share PDF transcript",
+          UTI: "com.adobe.pdf",
+        });
+      } else {
+        await Share.share({ url: result.uri, message: `${meta.title} transcript` });
+      }
+      return { ok: true };
+    } catch (e: any) {
+      return { ok: false, error: String(e?.message || e) };
+    }
+  }
 
   if (Platform.OS === "web") {
     try {
@@ -204,7 +243,6 @@ export async function downloadTranscript(
         UTI: "public.html",
       });
     } else {
-      // Fallback: RN Share plain text
       await Share.share({ message: html });
     }
     return { ok: true };

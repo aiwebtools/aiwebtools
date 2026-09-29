@@ -17,6 +17,7 @@ import Feather from "@react-native-vector-icons/feather";
 import {
   api,
   MODELS,
+  VOICES,
   Room,
   RoomMessage,
   loadRooms,
@@ -25,6 +26,8 @@ import {
 import { cleanBotText } from "@/src/format";
 import { themeForCategory } from "@/src/categoryTheme";
 import { downloadTranscript } from "@/src/download";
+import { DownloadPicker } from "@/src/components/DownloadPicker";
+import { speak, stopSpeaking, useVoiceRecorder } from "@/src/voice";
 import { colors, fontFamily, spacing } from "@/src/theme";
 
 function mid() {
@@ -39,8 +42,25 @@ export default function RoomChat() {
   const [room, setRoom] = useState<Room | null>(null);
   const [input, setInput] = useState("");
   const [streamingCount, setStreamingCount] = useState(0);
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [showDownload, setShowDownload] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const abortRefs = useRef<Set<() => void>>(new Set());
+  const spokenRef = useRef<Set<string>>(new Set());
+
+  const rec = useVoiceRecorder((text) => {
+    setInput((prev) => (prev ? prev + " " + text : text));
+  });
+
+  // Assign a distinct voice per bot slot (rotate through VOICES)
+  const voiceForBotId = useCallback(
+    (botId: string) => {
+      if (!room) return "nova";
+      const idx = room.bots.findIndex((b) => b.id === botId);
+      return VOICES[Math.max(0, idx) % VOICES.length].key;
+    },
+    [room],
+  );
 
   useEffect(() => {
     (async () => {
@@ -180,9 +200,23 @@ export default function RoomChat() {
           a();
         } catch {}
       });
+      stopSpeaking();
     },
     [],
   );
+
+  // Auto-speak new assistant messages one at a time (rotate voices per bot)
+  useEffect(() => {
+    if (!autoSpeak || streamingCount > 0 || !room) return;
+    for (const m of room.messages) {
+      if (m.role !== "assistant" || !m.bot_id) continue;
+      if (spokenRef.current.has(m.id)) continue;
+      if (!m.content?.trim()) continue;
+      spokenRef.current.add(m.id);
+      void speak(cleanBotText(m.content), voiceForBotId(m.bot_id));
+      break;
+    }
+  }, [autoSpeak, room, streamingCount, voiceForBotId]);
 
   if (!room) {
     return (
@@ -216,22 +250,25 @@ export default function RoomChat() {
           </View>
         </View>
         <Pressable
-          testID="download-btn"
-          onPress={async () => {
-            if (!room) return;
-            await downloadTranscript(
-              {
-                title: room.name,
-                subtitle: room.bots.map((b) => b.name).join(" · "),
-                model: room.model,
-                extraLines: [
-                  `BOTS = ${room.bots.length}`,
-                  ...room.bots.map((b) => `  ◈ ${b.name} (${b.category_name})`),
-                ],
-              },
-              room.messages,
-            );
+          testID="mute-btn"
+          onPress={() => {
+            setAutoSpeak((v) => {
+              if (v) stopSpeaking();
+              return !v;
+            });
           }}
+          hitSlop={10}
+          style={styles.iconBtn}
+        >
+          <Feather
+            name={autoSpeak ? "volume-2" : "volume-x"}
+            size={16}
+            color={autoSpeak ? colors.brandPrimary : colors.muted}
+          />
+        </Pressable>
+        <Pressable
+          testID="download-btn"
+          onPress={() => setShowDownload(true)}
           hitSlop={10}
           style={styles.iconBtn}
         >
@@ -307,6 +344,35 @@ export default function RoomChat() {
       </ScrollView>
 
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0}>
+        <View style={styles.actionRow}>
+          <Pressable
+            testID="mic-btn"
+            onPress={() => (rec.recording ? rec.stop() : rec.start())}
+            style={[
+              styles.actionBtn,
+              rec.recording && { backgroundColor: colors.error, borderColor: colors.error },
+              rec.transcribing && { opacity: 0.6 },
+            ]}
+            disabled={rec.transcribing}
+          >
+            {rec.transcribing ? (
+              <ActivityIndicator size="small" color={colors.brandPrimary} />
+            ) : (
+              <Feather
+                name={rec.recording ? "square" : "mic"}
+                size={16}
+                color={rec.recording ? colors.onError : colors.brandPrimary}
+              />
+            )}
+          </Pressable>
+          <Text style={styles.voiceInfo}>
+            {rec.recording
+              ? "● REC"
+              : `VOICES: ${room.bots
+                  .map((b, i) => VOICES[i % VOICES.length].label)
+                  .join(" · ")}`}
+          </Text>
+        </View>
         <View style={[styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
           <TextInput
             testID="room-input"
@@ -335,6 +401,27 @@ export default function RoomChat() {
           )}
         </View>
       </KeyboardAvoidingView>
+
+      <DownloadPicker
+        visible={showDownload}
+        onDismiss={() => setShowDownload(false)}
+        onPick={async (fmt) => {
+          if (!room) return;
+          await downloadTranscript(
+            {
+              title: room.name,
+              subtitle: room.bots.map((b) => b.name).join(" · "),
+              model: room.model,
+              extraLines: [
+                `BOTS = ${room.bots.length}`,
+                ...room.bots.map((b, i) => `  ◈ ${b.name} · voice ${VOICES[i % VOICES.length].label}`),
+              ],
+            },
+            room.messages,
+            fmt,
+          );
+        }}
+      />
     </View>
   );
 }
@@ -372,6 +459,52 @@ const styles = StyleSheet.create({
     borderColor: colors.brandPrimary,
     padding: 6,
     backgroundColor: colors.surfaceSecondary,
+  },
+  msgHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  playBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderWidth: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    backgroundColor: colors.surfaceSecondary,
+  },
+  playText: {
+    fontFamily: fontFamily.mono,
+    fontSize: 9,
+    letterSpacing: 1,
+  },
+  actionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  actionBtn: {
+    width: 40,
+    height: 40,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surfaceSecondary,
+  },
+  voiceInfo: {
+    color: colors.muted,
+    fontFamily: fontFamily.mono,
+    fontSize: 9,
+    letterSpacing: 1,
+    flex: 1,
   },
   modelRow: {
     flexDirection: "row",

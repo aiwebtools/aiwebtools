@@ -15,7 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import Feather from "@react-native-vector-icons/feather";
 
-import { api } from "@/src/api";
+import { api, isFavorite as apiIsFavorite, toggleFavorite as apiToggleFavorite } from "@/src/api";
 import { openAiWebTools } from "@/src/voice";
 import { themeForCategory, starterPrompts } from "@/src/categoryTheme";
 import { shareBotCard } from "@/src/download";
@@ -27,10 +27,21 @@ export default function BotDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: ["bot", id], queryFn: () => api.bot(id!), enabled: !!id });
   const [copied, setCopied] = useState(false);
+  const [starred, setStarred] = useState(false);
+
+  React.useEffect(() => {
+    if (id) apiIsFavorite(id).then(setStarred);
+  }, [id]);
 
   const bot = q.data;
   const theme = bot ? themeForCategory(bot.category_name) : { accent: colors.brandPrimary, label: "MATRIX" };
   const starters = bot ? starterPrompts(bot.name, bot.category_name, !!bot.is_image_bot) : [];
+
+  const toggleStar = async () => {
+    if (!bot) return;
+    const on = await apiToggleFavorite(bot);
+    setStarred(on);
+  };
 
   const copyInstructions = async () => {
     if (!bot) return;
@@ -97,6 +108,21 @@ export default function BotDetailScreen() {
           style={styles.shareBtn}
         >
           <Feather name="share-2" size={14} color={colors.brandPrimary} />
+        </Pressable>
+        <Pressable
+          testID="star-bot-btn"
+          onPress={toggleStar}
+          hitSlop={8}
+          style={[
+            styles.shareBtn,
+            starred && { borderColor: colors.brandSecondary, backgroundColor: colors.brandSecondary },
+          ]}
+        >
+          <Feather
+            name="star"
+            size={14}
+            color={starred ? colors.onBrandSecondary : colors.brandPrimary}
+          />
         </Pressable>
       </View>
 

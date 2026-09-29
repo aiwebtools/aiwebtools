@@ -34,6 +34,7 @@ import { cleanBotText } from "@/src/format";
 import { speak, stopSpeaking, useVoiceRecorder, openAiWebTools } from "@/src/voice";
 import { themeForCategory } from "@/src/categoryTheme";
 import { downloadTranscript } from "@/src/download";
+import { DownloadPicker } from "@/src/components/DownloadPicker";
 import { colors, fontFamily, spacing } from "@/src/theme";
 
 function mid() {
@@ -71,6 +72,7 @@ export default function ChatScreen() {
   >(null);
   const [confettiKey, setConfettiKey] = useState(0);
   const [showVoicePicker, setShowVoicePicker] = useState(false);
+  const [showDownload, setShowDownload] = useState(false);
 
   const scrollRef = useRef<ScrollView>(null);
   const abortRef = useRef<null | (() => void)>(null);
@@ -327,25 +329,7 @@ export default function ChatScreen() {
         </View>
         <Pressable
           testID="download-btn"
-          onPress={async () => {
-            if (!bot) return;
-            await downloadTranscript(
-              {
-                title: bot.name,
-                subtitle: bot.category_name,
-                model,
-                extraLines: [`SESSION_ID = ${sessionId}`, `VOICE = ${voice}`],
-              },
-              messages.map((m) => ({
-                id: m.id,
-                role: m.role,
-                content: m.content,
-                images: m.images,
-                bot_name: m.role === "assistant" ? bot.name : undefined,
-                ts: m.ts,
-              })),
-            );
-          }}
+          onPress={() => setShowDownload(true)}
           hitSlop={10}
           style={styles.muteBtn}
         >
@@ -637,6 +621,31 @@ export default function ChatScreen() {
           />
         </View>
       )}
+
+      <DownloadPicker
+        visible={showDownload}
+        onDismiss={() => setShowDownload(false)}
+        onPick={async (fmt) => {
+          if (!bot) return;
+          await downloadTranscript(
+            {
+              title: bot.name,
+              subtitle: bot.category_name,
+              model,
+              extraLines: [`SESSION_ID = ${sessionId}`, `VOICE = ${voice}`],
+            },
+            messages.map((m) => ({
+              id: m.id,
+              role: m.role,
+              content: m.content,
+              images: m.images,
+              bot_name: m.role === "assistant" ? bot.name : undefined,
+              ts: m.ts,
+            })),
+            fmt,
+          );
+        }}
+      />
     </View>
   );
 }

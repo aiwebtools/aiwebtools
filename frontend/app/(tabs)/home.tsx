@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -7,19 +7,35 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import Feather from "@react-native-vector-icons/feather";
 
-import { api } from "@/src/api";
+import { api, BotSummary, loadFavorites } from "@/src/api";
 import { openAiWebTools } from "@/src/voice";
+import { themeForCategory } from "@/src/categoryTheme";
 import { colors, fontFamily, spacing } from "@/src/theme";
 import { MatrixRain } from "@/src/components/MatrixRain";
 
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [favorites, setFavorites] = useState<BotSummary[]>([]);
+
+  const refreshFavorites = useCallback(async () => {
+    setFavorites(await loadFavorites());
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshFavorites();
+    }, [refreshFavorites]),
+  );
+
+  useEffect(() => {
+    refreshFavorites();
+  }, [refreshFavorites]);
 
   const categoriesQ = useQuery({ queryKey: ["categories"], queryFn: api.categories });
   const featuredQ = useQuery({
@@ -104,6 +120,46 @@ export default function HomeScreen() {
           </View>
           <Feather name="chevron-right" size={14} color={colors.brandPrimary} />
         </Pressable>
+
+        {/* Favorites row */}
+        {favorites.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>&gt; FAVORITES</Text>
+              <Text style={styles.sectionCount}>{favorites.length}★</Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: spacing.md, paddingHorizontal: spacing.lg }}
+            >
+              {favorites.map((b) => {
+                const t = themeForCategory(b.category_name);
+                return (
+                  <Pressable
+                    key={b.id}
+                    testID={`fav-bot-${b.id}`}
+                    style={[styles.favCard, { borderColor: t.accent }]}
+                    onPress={() => router.push({ pathname: "/bot/[id]", params: { id: b.id } })}
+                  >
+                    <View style={styles.favTop}>
+                      <Text style={[styles.favCat, { color: t.accent }]} numberOfLines={1}>
+                        ◈ {t.label}
+                      </Text>
+                      <Feather name="star" size={12} color={colors.brandSecondary} />
+                    </View>
+                    <Text style={styles.favName} numberOfLines={2}>
+                      {b.name}
+                    </Text>
+                    <Text style={styles.favDesc} numberOfLines={3}>
+                      {b.description}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
 
         {/* Featured */}
         <View style={styles.section}>
@@ -391,6 +447,37 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.mono,
     fontSize: 10,
     marginTop: 2,
+    lineHeight: 14,
+  },
+  favCard: {
+    width: 180,
+    borderWidth: 1,
+    padding: spacing.md,
+    backgroundColor: colors.surfaceSecondary,
+  },
+  favTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  favCat: {
+    fontFamily: fontFamily.mono,
+    fontSize: 10,
+    letterSpacing: 1,
+    flex: 1,
+  },
+  favName: {
+    color: colors.brandPrimary,
+    fontFamily: fontFamily.mono,
+    fontSize: 13,
+    marginTop: 6,
+    lineHeight: 16,
+  },
+  favDesc: {
+    color: colors.onSurfaceSecondary,
+    fontFamily: fontFamily.mono,
+    fontSize: 10,
+    marginTop: 6,
     lineHeight: 14,
   },
 });

@@ -95,6 +95,46 @@ class TestBots:
         assert r.status_code == 404
 
 
+# ---------- Deep search (iteration 5 feature) ----------
+class TestDeepSearch:
+    def test_shallow_count_baseline(self, api_client, base_url):
+        r = api_client.get(f'{base_url}/api/bots/count?search=quantum', timeout=20)
+        assert r.status_code == 200
+        total = r.json()['total']
+        assert total >= 1, f'expected some baseline hits for "quantum", got {total}'
+        pytest.shallow_quantum = total
+
+    def test_deep_count_is_larger(self, api_client, base_url):
+        r = api_client.get(f'{base_url}/api/bots/count?search=quantum&deep=true', timeout=20)
+        assert r.status_code == 200
+        deep = r.json()['total']
+        assert deep > pytest.shallow_quantum, (
+            f'deep ({deep}) must be strictly larger than shallow ({pytest.shallow_quantum})'
+        )
+        pytest.deep_quantum = deep
+
+    def test_deep_list_includes_instruction_only_hit(self, api_client, base_url):
+        r = api_client.get(f'{base_url}/api/bots?search=quantum&deep=true&limit=100', timeout=25)
+        assert r.status_code == 200
+        bots = r.json()
+        assert isinstance(bots, list) and len(bots) > 0
+        # at least one bot should NOT contain 'quantum' in name/description (proving deep hit came from instructions)
+        found_deep_only = False
+        for b in bots:
+            hay = (b.get('name', '') + ' ' + b.get('description', '')).lower()
+            if 'quantum' not in hay:
+                found_deep_only = True
+                break
+        assert found_deep_only, 'expected at least one deep-only hit (no quantum in name/desc)'
+
+    def test_shallow_list_all_hits_in_name_or_desc(self, api_client, base_url):
+        r = api_client.get(f'{base_url}/api/bots?search=quantum&limit=50', timeout=25)
+        assert r.status_code == 200
+        for b in r.json():
+            hay = (b.get('name', '') + ' ' + b.get('description', '')).lower()
+            assert 'quantum' in hay, f'shallow returned non-matching bot: {b.get("name")}'
+
+
 # ---------- Chat streaming ----------
 def _consume_stream(url, payload, timeout=90):
     with requests.post(url, json=payload, stream=True, timeout=timeout,

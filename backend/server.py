@@ -115,16 +115,23 @@ async def list_categories():
 
 
 @api_router.get("/bots/count")
-async def count_bots(category_id: Optional[str] = None, search: Optional[str] = None):
+async def count_bots(
+    category_id: Optional[str] = None,
+    search: Optional[str] = None,
+    deep: bool = False,
+):
     query = {}
     if category_id:
         query["category_id"] = category_id
     if search:
         rx = re.escape(search)
-        query["$or"] = [
+        or_fields = [
             {"name": {"$regex": rx, "$options": "i"}},
             {"description": {"$regex": rx, "$options": "i"}},
         ]
+        if deep:
+            or_fields.append({"instructions": {"$regex": rx, "$options": "i"}})
+        query["$or"] = or_fields
     total = await db.bots.count_documents(query)
     return {"total": total}
 
@@ -142,6 +149,7 @@ async def featured_bots(limit: int = 12):
 async def list_bots(
     category_id: Optional[str] = None,
     search: Optional[str] = None,
+    deep: bool = False,
     limit: int = Query(30, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ):
@@ -150,10 +158,13 @@ async def list_bots(
         query["category_id"] = category_id
     if search:
         rx = re.escape(search)
-        query["$or"] = [
+        or_fields = [
             {"name": {"$regex": rx, "$options": "i"}},
             {"description": {"$regex": rx, "$options": "i"}},
         ]
+        if deep:
+            or_fields.append({"instructions": {"$regex": rx, "$options": "i"}})
+        query["$or"] = or_fields
     cursor = (
         db.bots.find(query, {"_id": 0, "instructions": 0})
         .sort("name", 1)

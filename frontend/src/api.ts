@@ -90,18 +90,20 @@ async function jget<T>(path: string): Promise<T> {
 export const api = {
   categories: () => jget<Category[]>("/categories"),
   featured: (limit = 12) => jget<BotSummary[]>(`/bots/featured?limit=${limit}`),
-  bots: (opts: { category_id?: string; search?: string; limit?: number; offset?: number }) => {
+  bots: (opts: { category_id?: string; search?: string; deep?: boolean; limit?: number; offset?: number }) => {
     const p = new URLSearchParams();
     if (opts.category_id) p.set("category_id", opts.category_id);
     if (opts.search) p.set("search", opts.search);
+    if (opts.deep) p.set("deep", "true");
     p.set("limit", String(opts.limit ?? 40));
     p.set("offset", String(opts.offset ?? 0));
     return jget<BotSummary[]>(`/bots?${p.toString()}`);
   },
-  botsCount: (opts: { category_id?: string; search?: string }) => {
+  botsCount: (opts: { category_id?: string; search?: string; deep?: boolean }) => {
     const p = new URLSearchParams();
     if (opts.category_id) p.set("category_id", opts.category_id);
     if (opts.search) p.set("search", opts.search);
+    if (opts.deep) p.set("deep", "true");
     return jget<{ total: number }>(`/bots/count?${p.toString()}`);
   },
   bot: (id: string) => jget<BotDetail>(`/bots/${id}`),
@@ -283,6 +285,46 @@ export async function deleteRoom(id: string) {
 
 export function newRoomId() {
   return `room-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+// --------------- Favorites storage ---------------
+const FAVS_KEY = "aiwt.favorites.v1";
+
+export async function loadFavorites(): Promise<BotSummary[]> {
+  try {
+    const raw = await AsyncStorage.getItem(FAVS_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw) as BotSummary[];
+  } catch {
+    return [];
+  }
+}
+
+export async function isFavorite(id: string): Promise<boolean> {
+  const all = await loadFavorites();
+  return all.some((b) => b.id === id);
+}
+
+export async function toggleFavorite(bot: BotSummary): Promise<boolean> {
+  const all = await loadFavorites();
+  const idx = all.findIndex((b) => b.id === bot.id);
+  if (idx >= 0) {
+    all.splice(idx, 1);
+    await AsyncStorage.setItem(FAVS_KEY, JSON.stringify(all));
+    return false;
+  }
+  const clean: BotSummary = {
+    id: bot.id,
+    name: bot.name,
+    category_id: bot.category_id,
+    category_name: bot.category_name,
+    category_slug: bot.category_slug,
+    description: bot.description,
+    is_image_bot: bot.is_image_bot,
+  };
+  all.unshift(clean);
+  await AsyncStorage.setItem(FAVS_KEY, JSON.stringify(all.slice(0, 50)));
+  return true;
 }
 
 export function newSessionId() {

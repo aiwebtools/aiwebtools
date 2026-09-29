@@ -24,6 +24,7 @@ export default function BrowseScreen() {
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [categoryId, setCategoryId] = useState<string | undefined>(params.category_id);
+  const [deep, setDeep] = useState(false);
 
   useEffect(() => {
     setCategoryId(params.category_id);
@@ -36,14 +37,14 @@ export default function BrowseScreen() {
 
   const catsQ = useQuery({ queryKey: ["categories"], queryFn: api.categories });
   const botsQ = useQuery({
-    queryKey: ["bots", categoryId ?? null, debounced],
+    queryKey: ["bots", categoryId ?? null, debounced, deep],
     queryFn: () =>
-      api.bots({ category_id: categoryId, search: debounced || undefined, limit: 60 }),
+      api.bots({ category_id: categoryId, search: debounced || undefined, deep, limit: 60 }),
   });
   const countQ = useQuery({
-    queryKey: ["bots-count", categoryId ?? null, debounced],
+    queryKey: ["bots-count", categoryId ?? null, debounced, deep],
     queryFn: () =>
-      api.botsCount({ category_id: categoryId, search: debounced || undefined }),
+      api.botsCount({ category_id: categoryId, search: debounced || undefined, deep }),
   });
 
   const chips = useMemo<Category[]>(() => catsQ.data ?? [], [catsQ.data]);
@@ -74,6 +75,21 @@ export default function BrowseScreen() {
             <Feather name="x" size={14} color={colors.muted} />
           </Pressable>
         )}
+        <Pressable
+          testID="deep-toggle"
+          onPress={() => setDeep((v) => !v)}
+          hitSlop={8}
+          style={[styles.deepBtn, deep && styles.deepBtnActive]}
+        >
+          <Feather
+            name="crosshair"
+            size={12}
+            color={deep ? colors.onBrandSecondary : colors.brandPrimary}
+          />
+          <Text style={[styles.deepText, deep && { color: colors.onBrandSecondary }]}>
+            DEEP
+          </Text>
+        </Pressable>
       </View>
 
       <View style={styles.chipRowWrap}>
@@ -183,6 +199,26 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.mono,
     fontSize: 13,
     padding: 0,
+  },
+  deepBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: colors.brandPrimary,
+    backgroundColor: colors.surface,
+  },
+  deepBtnActive: {
+    backgroundColor: colors.brandSecondary,
+    borderColor: colors.brandSecondary,
+  },
+  deepText: {
+    color: colors.brandPrimary,
+    fontFamily: fontFamily.mono,
+    fontSize: 10,
+    letterSpacing: 1,
   },
   chipRowWrap: {
     height: 56,
