@@ -69,15 +69,16 @@ export default function BotDetailScreen() {
             </View>
 
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>OPERATIONAL_INSTRUCTIONS_PREVIEW</Text>
-              <Text style={styles.instructions}>
-                {(bot.instructions || "").slice(0, 1200)}
-                {bot.instructions.length > 1200 ? "\n…" : ""}
+              <Text style={styles.cardTitle}>
+                OPERATIONAL_INSTRUCTIONS (VERBATIM · {bot.instructions.length}_CHARS)
+              </Text>
+              <Text style={styles.instructions} selectable>
+                {bot.instructions}
               </Text>
             </View>
 
             <Text style={styles.hint}>
-              &gt; This bot will follow its full operational instructions verbatim during chat.
+              &gt; This bot follows every word of its operational instructions during chat — verbatim, unaltered.
             </Text>
           </ScrollView>
 

@@ -9,14 +9,20 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.awakeningops.si6iai"
+      "bundleIdentifier": "com.emergent.awakeningops.si6iai",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Talk to your custom GPT bots hands-free",
+        "NSPhotoLibraryUsageDescription": "Attach photos for AI vision analysis",
+        "NSCameraUsageDescription": "Take photos to analyze with AI"
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#000000"
       },
-      "package": "com.emergent.awakeningops.si6iai"
+      "package": "com.emergent.awakeningops.si6iai",
+      "permissions": ["RECORD_AUDIO"]
     },
     "web": {
       "bundler": "metro",
@@ -40,7 +46,8 @@
       "expo-web-browser",
       "expo-status-bar",
       "@react-native-vector-icons/feather",
-      "@react-native-vector-icons/material-icons"
+      "@react-native-vector-icons/material-icons",
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true

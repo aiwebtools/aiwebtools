@@ -68,13 +68,13 @@ def extract_docx_text(path: Path) -> str:
         return f""
 
 
-def short_description(text: str, max_len: int = 220) -> str:
+def short_description(text: str, max_len: int = 500) -> str:
     if not text:
         return "Custom GPT with operational instructions."
     first_line = text.split("\n", 1)[0]
     # Skip if it's just the title
     lines = [l.strip() for l in text.split("\n") if l.strip()]
-    body = " ".join(lines[1:6]) if len(lines) > 1 else first_line
+    body = " ".join(lines[1:12]) if len(lines) > 1 else first_line
     body = re.sub(r"\s+", " ", body)
     if len(body) > max_len:
         body = body[: max_len - 1] + "…"

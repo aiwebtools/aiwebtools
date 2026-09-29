@@ -48,6 +48,15 @@ export const MODELS: { key: string; label: string; short: string }[] = [
   { key: "gemini-3-pro", label: "Gemini 3 Pro", short: "GEMINI" },
 ];
 
+export const VOICES = [
+  { key: "nova", label: "NOVA" },
+  { key: "onyx", label: "ONYX" },
+  { key: "shimmer", label: "SHIMMER" },
+  { key: "fable", label: "FABLE" },
+  { key: "alloy", label: "ALLOY" },
+  { key: "sage", label: "SAGE" },
+];
+
 async function jget<T>(path: string): Promise<T> {
   const r = await fetch(`${API_BASE}${path}`);
   if (!r.ok) throw new Error(`GET ${path} failed: ${r.status}`);
@@ -84,8 +93,41 @@ export const api = {
       images: { mime_type: string; data_uri: string }[];
     };
   },
+  uploadExtract: async (uri: string, name: string, mime: string) => {
+    const form = new FormData();
+    // @ts-ignore RN
+    form.append("file", { uri, name, type: mime });
+    const r = await fetch(`${API_BASE}/uploads/extract`, {
+      method: "POST",
+      body: form as any,
+    });
+    if (!r.ok) throw new Error(`Upload failed: ${r.status}`);
+    return (await r.json()) as
+      | { kind: "image"; filename: string; mime_type: string; data_uri: string }
+      | { kind: "text"; filename: string; chars: number; text: string };
+  },
+  uploadImageDataUri: async (dataUri: string, name = "image.jpg", mime = "image/jpeg") => {
+    // Web fallback: send blob via FormData
+    const blob = await (await fetch(dataUri)).blob();
+    const form = new FormData();
+    form.append("file", blob, name);
+    const r = await fetch(`${API_BASE}/uploads/extract`, {
+      method: "POST",
+      body: form as any,
+    });
+    if (!r.ok) throw new Error(`Upload failed: ${r.status}`);
+    return await r.json();
+  },
   chatStream: (
-    body: { bot_id: string; model: string; session_id: string; message: string },
+    body: {
+      bot_id: string;
+      model: string;
+      session_id: string;
+      message: string;
+      web_search?: boolean;
+      attachments?: { type: "image"; data_uri: string }[];
+      file_text?: string;
+    },
     onDelta: (t: string) => void,
     onDone: () => void,
     onError: (msg: string) => void,

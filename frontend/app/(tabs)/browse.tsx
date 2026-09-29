@@ -133,7 +133,7 @@ export default function BrowseScreen() {
                 <Text style={styles.rowCat} numberOfLines={1}>
                   {item.category_name}
                 </Text>
-                <Text style={styles.rowDesc} numberOfLines={2}>
+                <Text style={styles.rowDesc} numberOfLines={4}>
                   {item.description}
                 </Text>
               </View>

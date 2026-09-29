@@ -13,6 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import Feather from "@react-native-vector-icons/feather";
 
 import { api } from "@/src/api";
+import { openAiWebTools } from "@/src/voice";
 import { colors, fontFamily, spacing } from "@/src/theme";
 import { MatrixRain } from "@/src/components/MatrixRain";
 
@@ -69,6 +70,24 @@ export default function HomeScreen() {
             </Pressable>
           </View>
         </View>
+
+        {/* AIWEBTOOLS Directory banner */}
+        <Pressable
+          testID="aiwt-banner"
+          onPress={() => openAiWebTools()}
+          style={styles.aiwtBanner}
+        >
+          <Feather name="external-link" size={14} color={colors.brandSecondary} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.aiwtTitle}>
+              FIND MORE AI TOOLS — VIEW AIWEBTOOLS DIRECTORY
+            </Text>
+            <Text style={styles.aiwtSub}>
+              &gt; Tap to open aiwebtools.app in a new window
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={14} color={colors.brandSecondary} />
+        </Pressable>
 
         {/* Featured */}
         <View style={styles.section}>
@@ -310,5 +329,28 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.mono,
     fontSize: 10,
     marginTop: 8,
+  },
+  aiwtBanner: {
+    marginTop: spacing.lg,
+    marginHorizontal: spacing.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.brandSecondary,
+    backgroundColor: colors.surfaceSecondary,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  aiwtTitle: {
+    color: colors.brandSecondary,
+    fontFamily: fontFamily.mono,
+    fontSize: 11,
+    letterSpacing: 1,
+  },
+  aiwtSub: {
+    color: colors.onSurfaceSecondary,
+    fontFamily: fontFamily.mono,
+    fontSize: 10,
+    marginTop: 2,
   },
 });

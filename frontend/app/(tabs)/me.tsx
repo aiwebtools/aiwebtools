@@ -1,9 +1,10 @@
 import React from "react";
-import { View, Text, Pressable, ScrollView, StyleSheet, Alert, Linking } from "react-native";
+import { View, Text, Pressable, ScrollView, StyleSheet, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Feather from "@react-native-vector-icons/feather";
 
 import { clearAllSessions } from "@/src/api";
+import { openAiWebTools } from "@/src/voice";
 import { colors, fontFamily, spacing } from "@/src/theme";
 
 export default function MeScreen() {
@@ -25,9 +26,9 @@ export default function MeScreen() {
     { icon: "image", label: "IMAGE_ENGINE", value: "Nano Banana (Gemini)" },
     {
       icon: "external-link",
-      label: "WEBSITE",
-      value: "aiwebtools.app",
-      onPress: () => Linking.openURL("https://aiwebtools.app"),
+      label: "FIND MORE AI TOOLS",
+      value: "VIEW AIWEBTOOLS DIRECTORY — aiwebtools.app",
+      onPress: () => openAiWebTools(),
       testID: "row-website",
     },
     {
