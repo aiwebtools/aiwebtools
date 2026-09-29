@@ -1,0 +1,37 @@
+{
+  "summary": "First full E2E test of AIWEBTOOLS.APP GPT CENTRAL. Backend: 15/15 pytest tests passed against public URL (health, categories=42, bots/count=1749, list, category filter, search=dream (9 matches), featured, bot detail (id+non-empty instructions), 404, streaming SSE with gpt-5.4/claude-sonnet-5/gemini-3-pro all producing real content + done event, 400 unknown model, 404 unknown bot, and Nano Banana /api/images/generate returning data_uri images). Frontend (390x844 mobile viewport): Home hero shows AIWEBTOOLS.APP with '1749 BOTS · 42 CATEGORIES · 3 MODELS'; ENTER_THE_MATRIX button navigates to Browse; search 'dream' filters to 9_MATCHES; tapping a bot row opens /bot/[id] with instructions preview and START_CHAT; chat screen loads with GPT/CLAUDE/GEMINI chips, sending 'say hi in 3 words' with CLAUDE returned real streaming reply ('Hello, dear soul.'); HISTORY tab lists the new session with model tag and message count; SYSTEM tab exposes CLEAR_DATA and config (Nano Banana, 1749 GPTs, 42 domains). Only trivial console warnings observed (textShadow*/pointerEvents deprecations from RN Web — cosmetic). No react-native issues, no deprecated Expo packages (expo-av / expo-barcode-scanner / expo-background-fetch not present).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "home/chat", "issues": ["Minor RN Web deprecation console warnings: 'textShadow*' style props are deprecated (home.tsx heroTitle uses textShadowColor/textShadowRadius) and 'props.pointerEvents is deprecated' (home.tsx heroScrim uses pointerEvents prop). Cosmetic — should migrate to style.textShadow and style.pointerEvents when convenient."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_aiwt_backend.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Optional: replace deprecated RN Web props — textShadowColor/textShadowRadius -> style.textShadow object; pointerEvents prop -> style.pointerEvents in /app/frontend/app/(tabs)/home.tsx."
+  ],
+  "critical_code_review_comments": [
+    "server.py properly excludes MongoDB _id via projection; env vars enforced (MONGO_URL/DB_NAME required at import).",
+    "Chat streaming yields structured SSE (delta/done/error) — matches frontend parser in src/api.ts.",
+    "Image endpoint returns data_uri list — frontend renders via <Image source={{uri}}> correctly.",
+    "All interactive elements have testID (cta-enter, browse-search-input, browse-count, bot-row-*, model-*, chat-input, send-btn, stop-btn, etc.)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/__init__.py (new)",
+    "/app/backend/tests/conftest.py (new)",
+    "/app/backend/tests/test_aiwt_backend.py (new)"
+  ],
+  "success_rate": {"backend": "100% (15/15)", "frontend": "100% of tested flows"},
+  "seed_data_creation": "None. Used already-seeded 1,749 bots and 42 categories from ingest_bots.py.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Public URL: https://awakening-ops.preview.emergentagent.com. Sample bot id for testing: e97f4015-58e8-43f0-aa67-217cd25bafbf (Carl Jung, Philosophy). Streaming tests take ~2-5s each; image gen ~10-20s. Frontend chat screen is NOT nested under (tabs), so tab bar isn't visible on /chat/[botId] — navigate directly to /(tabs)/history to check HISTORY.",
+  "rca_of_issue": "N/A — no failures found."
+}

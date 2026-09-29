@@ -1,0 +1,175 @@
+{
+  "app_name": "AIWEBTOOLS.APP GPT CENTRAL",
+  "personality": "7 Dark-First Utility DARK combined with 5 Brutalist Mobile structure (Monospace, Terminal-driven)",
+  "personality_one_liner": "A high-contrast, cyberpunk-inspired terminal that feels like hacking into the Matrix, emphasizing raw code aesthetics, deep digital immersion, and neon awakenings.",
+  "color": {
+    "surface": "#000000",
+    "onSurface": "#E0FCE5",
+    "surfaceSecondary": "#0A0A0A",
+    "onSurfaceSecondary": "#90C49B",
+    "surfaceTertiary": "#141414",
+    "onSurfaceTertiary": "#72A37D",
+    "surfaceInverse": "#00FF41",
+    "onSurfaceInverse": "#000000",
+    "brand": "#00FF41",
+    "onBrand": "#000000",
+    "brandPrimary": "#00FF41",
+    "onBrandPrimary": "#000000",
+    "brandSecondary": "#FFB000",
+    "onBrandSecondary": "#000000",
+    "brandTertiary": "#1A4D24",
+    "onBrandTertiary": "#00FF41",
+    "success": "#39FF14",
+    "onSuccess": "#000000",
+    "warning": "#FFB000",
+    "onWarning": "#000000",
+    "error": "#FF003C",
+    "onError": "#FFFFFF",
+    "info": "#00F5FF",
+    "onInfo": "#000000",
+    "border": "#1A4D24",
+    "borderStrong": "#00FF41",
+    "divider": "#112B16",
+    "muted": "#4B7355"
+  },
+  "typography": {
+    "displayFontFamily": "JetBrains Mono",
+    "textFontFamily": "JetBrains Mono",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Dense, grid-like, mathematical spacing. Use exact grid alignments for the Brutalist terminal feel.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 0,
+    "md": 2,
+    "lg": 4,
+    "pill": 999
+  },
+  "shadow_tier": "0",
+  "navigation": "bottom_tabs",
+  "icon_set": "Feather",
+  "glassmorphism": {
+    "enabled": "false",
+    "do's": [
+      "Rely on solid black surfaces, high-contrast borders, and neon glows via drop-shadows."
+    ],
+    "dont's": [
+      "Do not use blur or frosted glass. The terminal aesthetic demands raw pixels and stark layers."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "solid surfaceSecondary",
+      "android": "solid surfaceSecondary",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Home",
+      "purpose": "Dashboard showing the Matrix rain hero section, quick bot access, and 42 categories grid.",
+      "states": {
+        "loading": "Blinking neon cursor and 'INITIALIZING_SYSTEM...' in monospace.",
+        "empty": "No active bots found, showing a terminal prompt.",
+        "error": "CRITICAL_FAILURE in red with a retry command."
+      },
+      "layout": "Header with 'Awakening' amber accent text. Top section is a hero card featuring the Matrix rain image overlaid with a gradient scrim. Below it, a dense 2-column grid of category tiles (e.g. Data, Coding, Search). Include a 'Featured Bots' horizontal scroll rail."
+    },
+    {
+      "name": "Browse",
+      "purpose": "A massive directory allowing users to search and filter across 1,748 bots.",
+      "states": {
+        "loading": "Pulsing brackets '[ LOADING_DATA... ]'.",
+        "empty": "No bots match the query. '0_RECORDS_FOUND'.",
+        "error": "QUERY_TIMEOUT."
+      },
+      "layout": "Sticky search bar at the top with a neon green border and glowing focus state. Virtualized flat list of bot rows below. Each row has a small avatar, name, and bot description in muted monospace text."
+    },
+    {
+      "name": "Bot Detail",
+      "purpose": "Provide specifics about a custom GPT before starting a chat.",
+      "states": {
+        "loading": "Blinking cursor...",
+        "empty": "System data missing.",
+        "error": "Error fetching bot profile."
+      },
+      "layout": "Large cyberpunk avatar at the top. Bot name in 24pt JetBrains Mono. Stats and instructions presented in a raw data table format. A sticky bottom 'Start Chat' CTA button using the amber brandSecondary color to signify 'Awakening/Neo'."
+    },
+    {
+      "name": "Chat",
+      "purpose": "The core multi-model messaging interface.",
+      "states": {
+        "loading": "Establishing connection...",
+        "empty": "Blank terminal with 'AWAITING_INPUT>'.",
+        "error": "CONNECTION_SEVERED."
+      },
+      "layout": "Top header contains a segmented control / dropdown to select the model (GPT-5.4, Claude Sonnet 5, Gemini 3 Pro). Chat bubbles are sharp-edged: User bubbles are surfaceTertiary with green text, Bot bubbles are surface with neon green borderStrong outlines. Include a voice input mic icon in the input accessory. If Nano Banana generates an image, render it inside a stark border."
+    },
+    {
+      "name": "Me",
+      "purpose": "User settings and local chat history management.",
+      "states": {
+        "loading": "Accessing local storage...",
+        "empty": "No recent sessions.",
+        "error": "Storage read error."
+      },
+      "layout": "Sectional list. Recent sessions listed like command history. Settings for Model Preference and Voice TTS. A prominent 'Clear Data' action in red (error token)."
+    }
+  ],
+  "images": {
+    "hero_matrix_rain": {
+      "url": "https://images.unsplash.com/photo-1608742213509-815b97c30b36?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzZ8MHwxfHNlYXJjaHwyfHxuZW9uJTIwZ3JlZW4lMjBoYWNrZXIlMjB0ZXJtaW5hbHxlbnwwfHx8fDE3OTA3MDE0MDV8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Green computer code text scrolling on a dark screen"
+    },
+    "hero_matrix_rain_2": {
+      "url": "https://images.unsplash.com/photo-1741795990534-9e5050558172?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNzl8MHwxfHNlYXJjaHwyfHxtYXRyaXglMjBkaWdpdGFsJTIwcmFpbiUyMGdyZWVuJTIwY29kZXxlbnwwfHx8fDE3OTA3MDEzOTV8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Green data streams create a digital tunnel"
+    },
+    "category_bg_nodes": {
+      "url": "https://images.unsplash.com/photo-1648581582385-61569d4a328b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2ODh8MHwxfHNlYXJjaHwxfHxkaWdpdGFsJTIwZGF0YSUyMG5ldHdvcmslMjBub2RlcyUyMGdyZWVufGVufDB8fHx8MTc5MDcwMTQwNXww&ixlib=rb-4.1.0&q=85",
+      "alt": "Digital data network nodes"
+    },
+    "bot_avatar_cyberpunk": {
+      "url": "https://images.unsplash.com/photo-1714229469420-a27e41eb9be4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA4Mzl8MHwxfHNlYXJjaHwyfHxjeWJlcnB1bmslMjByb2JvdCUyMGZhY2UlMjBhdmF0YXJ8ZW58MHx8fHwxNzkwNzAxNDA1fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Glowing mask cyberpunk avatar"
+    },
+    "bot_avatar_glass": {
+      "url": "https://images.unsplash.com/photo-1732020858816-93c130ab8f49?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA4Mzl8MHwxfHNlYXJjaHwxfHxjeWJlcnB1bmslMjByb2JvdCUyMGZhY2UlMjBhdmF0YXJ8ZW58MHx8fHwxNzkwNzAxNDA1fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Glass sculpture robotic head"
+    },
+    "awakening_accent_spark": {
+      "url": "https://images.unsplash.com/photo-1530982011887-3cc11cc85693?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzJ8MHwxfHNlYXJjaHwxfHxhbWJlciUyMG9yYW5nZSUyMGdsb3dpbmclMjBhYnN0cmFjdCUyMHNwYXJrfGVufDB8fHx8MTc5MDcwMTM5NXww&ixlib=rb-4.1.0&q=85",
+      "alt": "Amber orange glowing abstract spark"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the Dark-First Utility / Brutalist Terminal theme. The background MUST be deep black (#000000) or very dark charcoal (#0A0A0A). No bright surfaces.",
+    "Use JetBrains Mono or Space Mono across the ENTIRE UI (headings, body, buttons, tabs). Avoid system sans-serif fonts to maintain the terminal code aesthetic.",
+    "Borders are essential for the layout. Use sharp, un-rounded corners (radius 0 or 2) and neon green 1px borders (#00FF41 or #1A4D24) to frame components instead of drop shadows.",
+    "Add 'Awakening' amber accents (#FFB000) specifically for primary actions like the 'Start Chat' CTA or active chat model indicators to stand out against the green/black.",
+    "Implement the Chat screen bubbles as sharp-edged blocks. Use prefix markers like 'USER>' and 'SYSTEM>' instead of traditional chat avatar circles to emphasize the terminal feel.",
+    "Do NOT use glassmorphism or blur effects. Solid dark colors with contrasting strokes perform best for this theme.",
+    "In empty/loading states, mimic a terminal CLI (e.g., 'INITIALIZING_SYSTEM...', blinking cursors, and bracketed brackets).",
+    "Any image used as a background MUST have a top-to-bottom dark gradient scrim to ensure monospace text on top remains legible.",
+    "Ensure the segmented control for the AI model (GPT-5.4, Claude 5, Gemini 3) in the Chat Screen has an exposed, hardware-toggle look rather than a soft iOS pill."
+  ]
+}
